@@ -106,11 +106,15 @@ class MainActivity : ComponentActivity() {
         runCatching {
             dpm.setLockTaskPackages(adminComponent, arrayOf(packageName))
             dpm.setLockTaskFeatures(adminComponent, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
+            dpm.setStatusBarDisabled(adminComponent, true)
         }
     }
 
     private fun enterLockTaskIfAllowed() {
         if (!dpm.isLockTaskPermitted(packageName)) return
+        if (dpm.isDeviceOwnerApp(packageName)) {
+            runCatching { dpm.setStatusBarDisabled(adminComponent, true) }
+        }
         val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         if (am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE) {
             runCatching { startLockTask() }
@@ -118,6 +122,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun exitLockTaskIfActive() {
+        if (dpm.isDeviceOwnerApp(packageName)) {
+            runCatching { dpm.setStatusBarDisabled(adminComponent, false) }
+        }
         val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         if (am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) {
             runCatching { stopLockTask() }
@@ -158,6 +165,10 @@ class MainActivity : ComponentActivity() {
 
     private fun enableImmersiveFullscreen() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        window.isStatusBarContrastEnforced = false
+        window.isNavigationBarContrastEnforced = false
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         controller.hide(WindowInsetsCompat.Type.systemBars())
         controller.systemBarsBehavior =

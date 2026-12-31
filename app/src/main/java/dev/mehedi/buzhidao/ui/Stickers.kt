@@ -105,8 +105,8 @@ fun StickerOverlayLayer(
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
-                                            curX = (curX + dragAmount.x / widthPx).coerceIn(0.06f, 0.94f)
-                                            curY = (curY + dragAmount.y / heightPx).coerceIn(0.09f, 0.95f)
+                                            curX = (curX + dragAmount.x / widthPx).coerceIn(0.05f, 0.95f)
+                                            curY = (curY + dragAmount.y / heightPx).coerceIn(0.08f, 0.96f)
                                             currentOnMove(sticker.id, curX, curY)
                                         },
                                     )

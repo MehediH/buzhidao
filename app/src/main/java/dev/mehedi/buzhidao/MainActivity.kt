@@ -1,5 +1,9 @@
 package dev.mehedi.buzhidao
 
+import android.app.ActivityManager
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -13,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +37,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import dev.mehedi.buzhidao.media.NowPlayingState
 import dev.mehedi.buzhidao.media.SpotifyMediaBridge
+import dev.mehedi.buzhidao.system.BuzhidaoDeviceAdminReceiver
 import dev.mehedi.buzhidao.system.ClickFeedback
 import dev.mehedi.buzhidao.system.SystemController
 import dev.mehedi.buzhidao.ui.AboutScreen
@@ -52,6 +58,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var mediaBridge: SpotifyMediaBridge
     private lateinit var systemController: SystemController
     private lateinit var clickFeedback: ClickFeedback
+    private lateinit var dpm: DevicePolicyManager
+    private lateinit var adminComponent: ComponentName
 
     private val hardwareVolumeEvents = MutableSharedFlow<Int>(extraBufferCapacity = 16)
 
@@ -62,6 +70,9 @@ class MainActivity : ComponentActivity() {
         mediaBridge = SpotifyMediaBridge(this)
         systemController = SystemController(this)
         clickFeedback = ClickFeedback(this)
+        dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        adminComponent = ComponentName(this, BuzhidaoDeviceAdminReceiver::class.java)
+        configureDeviceOwnerLockTask()
 
         setContent {
             BuzhidaoApp(
@@ -69,6 +80,13 @@ class MainActivity : ComponentActivity() {
                 systemController = systemController,
                 clickFeedback = clickFeedback,
                 hardwareVolumeEvents = hardwareVolumeEvents,
+                onLaunchExternalApp = { launchAction ->
+                    exitLockTaskIfActive()
+                    launchAction()
+                },
+                onKioskSettingChanged = { enabled ->
+                    if (enabled) enterLockTaskIfAllowed() else exitLockTaskIfActive()
+                },
             )
         }
     }
@@ -78,6 +96,32 @@ class MainActivity : ComponentActivity() {
         enableImmersiveFullscreen()
         mediaBridge.start()
         systemController.start()
+        if (systemController.settings.value.kioskLockEnabled) {
+            enterLockTaskIfAllowed()
+        }
+    }
+
+    private fun configureDeviceOwnerLockTask() {
+        if (!dpm.isDeviceOwnerApp(packageName)) return
+        runCatching {
+            dpm.setLockTaskPackages(adminComponent, arrayOf(packageName))
+            dpm.setLockTaskFeatures(adminComponent, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
+        }
+    }
+
+    private fun enterLockTaskIfAllowed() {
+        if (!dpm.isLockTaskPermitted(packageName)) return
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        if (am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE) {
+            runCatching { startLockTask() }
+        }
+    }
+
+    private fun exitLockTaskIfActive() {
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        if (am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) {
+            runCatching { stopLockTask() }
+        }
     }
 
     override fun onPause() {
@@ -132,6 +176,8 @@ private fun BuzhidaoApp(
     systemController: SystemController,
     clickFeedback: ClickFeedback,
     hardwareVolumeEvents: MutableSharedFlow<Int>,
+    onLaunchExternalApp: (() -> Unit) -> Unit,
+    onKioskSettingChanged: (Boolean) -> Unit,
 ) {
     val nowPlaying by mediaBridge.state.collectAsState()
     val battery by systemController.battery.collectAsState()
@@ -262,6 +308,7 @@ private fun BuzhidaoApp(
             MenuRowItem("brightness", "Brightness", value = "${settings.brightnessPercent}%"),
             MenuRowItem("chassis", "Chassis", value = settings.chassisFinish.label, hasChevron = false),
             MenuRowItem("notch_mask", "Notch Mask", value = if (settings.notchBlackMask) "Black" else "Chassis", hasChevron = false),
+            MenuRowItem("kiosk_lock", "Hide Android UI", value = if (settings.kioskLockEnabled) "Locked" else "Off", hasChevron = false),
             MenuRowItem("haptics", "Wheel Haptics", value = if (settings.hapticsEnabled) "On" else "Off", hasChevron = false),
             MenuRowItem("clicker", "Clicker Sound", value = if (settings.clickerSoundEnabled) "On" else "Off", hasChevron = false),
             MenuRowItem("sensitivity", "Wheel Speed", value = settings.wheelSensitivity.label, hasChevron = false),
@@ -292,7 +339,7 @@ private fun BuzhidaoApp(
     fun executeItem(item: MenuRowItem) {
         when (item.id) {
             "now_playing" -> pushRoute(IpodRoute.NOW_PLAYING)
-            "spotify", "open_spotify" -> mediaBridge.openSpotify()
+            "spotify", "open_spotify" -> onLaunchExternalApp { mediaBridge.openSpotify() }
             "playback" -> pushRoute(IpodRoute.PLAYBACK)
             "bluetooth" -> {
                 systemController.refreshBluetooth()
@@ -309,32 +356,36 @@ private fun BuzhidaoApp(
             "prev_track" -> mediaBridge.previous()
 
             "bt_toggle" -> systemController.toggleBluetooth()
-            "bt_pair" -> systemController.openBluetoothSettings()
+            "bt_pair" -> onLaunchExternalApp { systemController.openBluetoothSettings() }
 
             "wifi_toggle" -> systemController.toggleWifi()
-            "wifi_pick" -> systemController.openWifiSettings()
+            "wifi_pick" -> onLaunchExternalApp { systemController.openWifiSettings() }
 
             "brightness" -> pushRoute(IpodRoute.BRIGHTNESS)
             "chassis" -> systemController.cycleChassisFinish()
             "notch_mask" -> systemController.toggleNotchBlackMask()
+            "kiosk_lock" -> {
+                systemController.toggleKioskLock()
+                onKioskSettingChanged(systemController.settings.value.kioskLockEnabled)
+            }
             "haptics" -> systemController.toggleHaptics()
             "clicker" -> systemController.toggleClickerSound()
             "sensitivity" -> systemController.cycleSensitivity()
             "media_bridge" -> {
                 if (!nowPlaying.listenerPermissionGranted) {
-                    systemController.openNotificationListenerSettings()
+                    onLaunchExternalApp { systemController.openNotificationListenerSettings() }
                 } else {
                     mediaBridge.refreshSessions()
                 }
             }
             "about" -> pushRoute(IpodRoute.ABOUT)
-            "android_settings" -> systemController.openAndroidSettings()
+            "android_settings" -> onLaunchExternalApp { systemController.openAndroidSettings() }
 
             else -> {
                 if (item.id.startsWith("custom:")) {
                     mediaBridge.triggerCustomAction(item.id.removePrefix("custom:"))
                 } else if (item.id.startsWith("bt_dev:")) {
-                    systemController.openBluetoothSettings()
+                    onLaunchExternalApp { systemController.openBluetoothSettings() }
                 }
             }
         }
@@ -446,7 +497,8 @@ private fun BuzhidaoApp(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.53f),
+                .weight(0.53f)
+                .systemGestureExclusion(),
         ) {
             ClickWheel(
                 palette = palette,

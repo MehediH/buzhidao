@@ -69,6 +69,7 @@ data class UserSettings(
     val wheelSensitivity: WheelSensitivity = WheelSensitivity.MEDIUM,
     val chassisFinish: ChassisFinish = ChassisFinish.SILVER,
     val notchBlackMask: Boolean = false,
+    val kioskLockEnabled: Boolean = true,
     val brightnessPercent: Int = 55,
 )
 
@@ -323,6 +324,12 @@ class SystemController(private val context: Context) {
         _settings.value = _settings.value.copy(notchBlackMask = next)
     }
 
+    fun toggleKioskLock() {
+        val next = !_settings.value.kioskLockEnabled
+        prefs.edit().putBoolean("kiosk_lock", next).apply()
+        _settings.value = _settings.value.copy(kioskLockEnabled = next)
+    }
+
     fun storageSummary(): String {
         return runCatching {
             val stat = StatFs(Environment.getDataDirectory().path)
@@ -365,6 +372,7 @@ class SystemController(private val context: Context) {
             wheelSensitivity = sens,
             chassisFinish = fin,
             notchBlackMask = prefs.getBoolean("notch_mask", false),
+            kioskLockEnabled = prefs.getBoolean("kiosk_lock", true),
             brightnessPercent = readBrightnessPercent(),
         )
     }

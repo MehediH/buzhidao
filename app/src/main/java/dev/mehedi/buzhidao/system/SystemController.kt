@@ -381,62 +381,50 @@ class SystemController(private val context: Context) {
         val list = when (preset) {
             StickerPreset.NONE -> emptyList()
             StickerPreset.TAMAGOTCHI_90S -> listOf(
-                // Big hero Mimitchi bottom-left hugging the corner & wheel curve
-                PlacedSticker("t1", StickerKind.TAMA_MIMITCHI, 0.16f, 0.87f, -14f, 1.52f),
-                // Tiny 90's peeling badge overlapping Mimitchi's top-right shoulder
-                PlacedSticker("t2", StickerKind.TAMA_90S, 0.28f, 0.93f, 18f, 0.72f),
-                // Wide Japanese たまごっち logo tucked horizontally under the LCD bezel on the left
-                PlacedSticker("t3", StickerKind.TAMA_JP, 0.23f, 0.535f, -5f, 1.38f),
-                // Tiny smiley tucked right beside the logo
-                PlacedSticker("t4", StickerKind.TAMA_SMILEY, 0.44f, 0.525f, 22f, 0.62f),
-                // Big green Kuchipatchi clustered top-right of the wheel
-                PlacedSticker("t5", StickerKind.TAMA_KUCHIPATCHI, 0.84f, 0.565f, 11f, 1.36f),
-                // Postage stamp slightly overlapping the bottom-left of Kuchipatchi's cluster
-                PlacedSticker("t6", StickerKind.TAMA_STAMP, 0.90f, 0.66f, -19f, 0.78f),
-                // Little Mimitchi red seal peeking onto the top-right corner of the LCD bezel!
-                PlacedSticker("t7", StickerKind.TAMA_SEAL, 0.91f, 0.105f, 16f, 0.84f),
-                // Medium Mametchi lower-right with playful tilt
-                PlacedSticker("t8", StickerKind.TAMA_MAMETCHI, 0.84f, 0.865f, 9f, 1.34f),
-                // Tiny angry flower tucked between bottom of wheel and Mametchi
-                PlacedSticker("t9", StickerKind.TAMA_FLOWER, 0.64f, 0.935f, -24f, 0.74f),
-                // Small UFO tucked tight on the left mid-edge
-                PlacedSticker("t10", StickerKind.TAMA_UFO, 0.09f, 0.66f, -26f, 0.88f),
+                // Bottom-left dense overlapping hero cluster
+                PlacedSticker("t1", StickerKind.TAMA_MIMITCHI, 0.17f, 0.885f, -13f, 1.82f),
+                PlacedSticker("t2", StickerKind.TAMA_JP, 0.45f, 0.935f, 4f, 1.50f),
+                PlacedSticker("t3", StickerKind.TAMA_90S, 0.28f, 0.945f, 21f, 0.64f),
+                // Top-left cluster hugging under the LCD bezel (mid-left stays intentionally open)
+                PlacedSticker("t4", StickerKind.TAMA_UFO, 0.18f, 0.555f, -11f, 1.45f),
+                PlacedSticker("t5", StickerKind.TAMA_SMILEY, 0.35f, 0.525f, 19f, 0.54f),
+                // Right-side staggered cluster with slight overlaps
+                PlacedSticker("t6", StickerKind.TAMA_KUCHIPATCHI, 0.84f, 0.56f, 12f, 1.62f),
+                PlacedSticker("t7", StickerKind.TAMA_STAMP, 0.90f, 0.645f, -17f, 0.76f),
+                PlacedSticker("t8", StickerKind.TAMA_MAMETCHI, 0.84f, 0.885f, 9f, 1.32f),
+                PlacedSticker("t9", StickerKind.TAMA_FLOWER, 0.72f, 0.935f, -23f, 0.62f),
+                // Small red seal peeking onto the top-left corner of the LCD bezel (clear of battery)
+                PlacedSticker("t10", StickerKind.TAMA_SEAL, 0.075f, 0.088f, -14f, 0.74f),
             )
             StickerPreset.VINTAGE_MIX -> listOf(
-                // Big Namco Neko Doko? hero top-left under LCD
-                PlacedSticker("v1", StickerKind.NAMCO_NEKO, 0.24f, 0.54f, -8f, 1.48f),
-                // Tiny 1999 foil heart overlapping the edge of Neko Doko?
-                PlacedSticker("v2", StickerKind.FOIL_HEART, 0.09f, 0.61f, -22f, 0.68f),
-                // Big Yoobi bitten sprinkle donut bottom-left corner
-                PlacedSticker("v3", StickerKind.YOOBI_DONUT, 0.16f, 0.875f, 15f, 1.46f),
-                // Wide Namco secret color pixel logo bottom-center-right
-                PlacedSticker("v4", StickerKind.NAMCO_SECRET, 0.56f, 0.93f, -4f, 1.36f),
-                // Holographic green glitter gamepad angled top-right
-                PlacedSticker("v5", StickerKind.PLAYASIA_GLITTER, 0.83f, 0.56f, 17f, 1.28f),
-                // Tiny 90's peel sticker tucked right onto top-left bezel edge
-                PlacedSticker("v6", StickerKind.TAMA_90S, 0.09f, 0.11f, -15f, 0.78f),
-                // Medium Mimitchi bottom-right peeking beside wheel
-                PlacedSticker("v7", StickerKind.TAMA_MIMITCHI, 0.87f, 0.84f, -11f, 1.18f),
-                // Tiny smiley accent near bottom-left of secret color
-                PlacedSticker("v8", StickerKind.TAMA_SMILEY, 0.34f, 0.94f, 25f, 0.58f),
+                // Top-left bold hero + overlapping foil heart
+                PlacedSticker("v1", StickerKind.NAMCO_NEKO, 0.22f, 0.54f, -7f, 1.68f),
+                PlacedSticker("v2", StickerKind.FOIL_HEART, 0.09f, 0.60f, -20f, 0.58f),
+                // Top-right chunky glitter gamepad + tiny LCD-edge smiley
+                PlacedSticker("v3", StickerKind.PLAYASIA_GLITTER, 0.83f, 0.56f, 16f, 1.54f),
+                PlacedSticker("v4", StickerKind.TAMA_SMILEY, 0.66f, 0.53f, -18f, 0.52f),
+                // Bottom-left giant donut + wide pixel logo + tiny overlapping 90's peel
+                PlacedSticker("v5", StickerKind.YOOBI_DONUT, 0.16f, 0.885f, 14f, 1.78f),
+                PlacedSticker("v6", StickerKind.NAMCO_SECRET, 0.52f, 0.935f, -3f, 1.56f),
+                PlacedSticker("v7", StickerKind.TAMA_90S, 0.31f, 0.945f, 24f, 0.58f),
+                // Mimitchi peeking onto bottom-right corner of the LCD bezel
+                PlacedSticker("v8", StickerKind.TAMA_MIMITCHI, 0.90f, 0.492f, 11f, 0.96f),
+                // Small flower tucked into far bottom-right corner
+                PlacedSticker("v9", StickerKind.TAMA_FLOWER, 0.86f, 0.88f, 15f, 0.78f),
             )
             StickerPreset.COZY_BEARS -> listOf(
-                // Large vintage Hallmark Heart Bear hero bottom-left
-                PlacedSticker("b1", StickerKind.HALLMARK_HEARTBEAR, 0.15f, 0.86f, -9f, 1.56f),
-                // Tiny 1999 rainbow foil heart nestled right by the bear
-                PlacedSticker("b2", StickerKind.FOIL_HEART, 0.31f, 0.93f, 19f, 0.66f),
-                // Large Hallmark Sunhat Bear hero top-right
-                PlacedSticker("b3", StickerKind.HALLMARK_HATBEAR, 0.85f, 0.57f, 8f, 1.44f),
-                // Medium bitten donut top-left under LCD
-                PlacedSticker("b4", StickerKind.YOOBI_DONUT, 0.18f, 0.545f, -18f, 1.16f),
-                // Tiny smiley overlapping donut slightly
-                PlacedSticker("b5", StickerKind.TAMA_SMILEY, 0.34f, 0.525f, 14f, 0.60f),
-                // Colorful Tamagotchi logo bottom-right-center
-                PlacedSticker("b6", StickerKind.TAMA_LOGO, 0.68f, 0.925f, 5f, 1.32f),
-                // Tiny red flower tucked on top-right bezel corner
-                PlacedSticker("b7", StickerKind.TAMA_FLOWER, 0.90f, 0.11f, -14f, 0.76f),
-                // Small Mimitchi tucked near lower-right edge
-                PlacedSticker("b8", StickerKind.TAMA_MIMITCHI, 0.89f, 0.81f, 16f, 0.94f),
+                // Giant vintage Hallmark Heart Bear hero bottom-left + tiny overlapping foil heart
+                PlacedSticker("b1", StickerKind.HALLMARK_HEARTBEAR, 0.16f, 0.865f, -8f, 1.92f),
+                PlacedSticker("b2", StickerKind.FOIL_HEART, 0.29f, 0.935f, 20f, 0.62f),
+                // Giant Hallmark Sunhat Bear hero top-right + tiny bezel-corner smiley above hat
+                PlacedSticker("b3", StickerKind.HALLMARK_HATBEAR, 0.85f, 0.575f, 7f, 1.74f),
+                PlacedSticker("b4", StickerKind.TAMA_SMILEY, 0.91f, 0.495f, -16f, 0.54f),
+                // Cozy bitten donut top-left under LCD + tiny flower on top-left bezel corner
+                PlacedSticker("b5", StickerKind.YOOBI_DONUT, 0.19f, 0.545f, -19f, 1.36f),
+                PlacedSticker("b6", StickerKind.TAMA_FLOWER, 0.075f, 0.088f, -14f, 0.68f),
+                // Bottom-right Tamagotchi logo + small overlapping Mimitchi
+                PlacedSticker("b7", StickerKind.TAMA_LOGO, 0.62f, 0.935f, 4f, 1.48f),
+                PlacedSticker("b8", StickerKind.TAMA_MIMITCHI, 0.87f, 0.87f, 14f, 0.94f),
             )
         }
         saveStickers(list)
@@ -480,7 +468,7 @@ class SystemController(private val context: Context) {
 
     fun scaleSticker(id: String, delta: Float) {
         val updated = _settings.value.stickers.map {
-            if (it.id == id) it.copy(scale = (it.scale + delta).coerceIn(0.45f, 1.85f)) else it
+            if (it.id == id) it.copy(scale = (it.scale + delta).coerceIn(0.40f, 2.0f)) else it
         }
         saveStickers(updated)
     }

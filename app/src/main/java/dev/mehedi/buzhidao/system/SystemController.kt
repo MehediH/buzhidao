@@ -15,6 +15,8 @@ import android.os.BatteryManager
 import android.os.Environment
 import android.os.StatFs
 import android.provider.Settings
+import androidx.annotation.DrawableRes
+import dev.mehedi.buzhidao.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,30 +75,37 @@ enum class ChassisFinish(val label: String) {
     BLACK("Space Black"),
 }
 
-enum class StickerKind(val label: String, val shortLabel: String, val defaultSizeDp: Float) {
-    KITTY_BOW("Kitty with Bow", "Kitty", 46f),
-    BUNNY_SHADES("Cool Bunny", "Bunny", 48f),
-    STRAWBERRY_BEAR("Strawberry Bear", "Bear", 44f),
-    BLACK_CAT("Black Kitty", "Cat", 42f),
-    SUGOI_STAR("Star Kitty", "StarCat", 46f),
-    KAOMOJI_PILL(">ᴗ<✧ Badge", ">ᴗ<✧", 42f),
-    CHROME_HEART("Chrome Heart", "Heart", 36f),
-    MUSIC_NOTE("Music Note", "Note", 40f),
-    CASSETTE("Retro Cassette", "Tape", 46f),
-    BUMBLEBEE("Bumblebee", "Bee", 36f),
-    CANDY("Sparkle Candy", "Candy", 42f),
-    DONUT("Strawberry Donut", "Donut", 38f),
-    PINK_FLOWER("Pink Blossom", "Flower", 38f),
-    SPARKLES("Y2K Sparkles", "Sparkle", 34f),
-    RIBBON_BOW("Pink Ribbon", "Bow", 38f),
-    HAPPY_STAR("Happy Star", "Star", 38f),
+enum class StickerKind(
+    val label: String,
+    val shortLabel: String,
+    val defaultSizeDp: Float,
+    @DrawableRes val drawableRes: Int,
+) {
+    CD_R("Burned CD-R", "CD-R", 54f, R.drawable.sticker_cd),
+    MIX_TAPE("Clear Mix Tape", "Tape", 56f, R.drawable.sticker_tape),
+    FLIP_PHONE("Silver Flip Phone", "Flip", 56f, R.drawable.sticker_flip_phone),
+    CHERRY_CHARM("Chrome Cherries", "Cherry", 52f, R.drawable.sticker_cherry_charm),
+    STAR_CHARM("Chrome Star", "Star", 48f, R.drawable.sticker_star_charm),
+    ANGEL_PIN("Y2K Safety Pin", "Pin", 58f, R.drawable.sticker_angel_pin),
+    GLITTER_STARS("Glitter Patches", "Stars", 54f, R.drawable.sticker_glitter_stars),
+    RETRO_CAMERA("Retro Camera", "Cam", 54f, R.drawable.sticker_camera),
+    KAOMOJI("(★´ω｀★)", "Kaomoji", 56f, R.drawable.sticker_kaomoji),
+    POP_BUBBLES("★!! Pop Bubbles", "Pop!!", 48f, R.drawable.sticker_bubbles),
+    STAR_NOTE("You're My Star", "Note", 52f, R.drawable.sticker_star_note),
+    PINK_BOW("Pink Gingham Bow", "PinkBow", 50f, R.drawable.sticker_pink_bow),
+    BLUE_BOW("Blue Ribbon Bow", "BlueBow", 48f, R.drawable.sticker_blue_bow),
+    HEART_BTN("Heart Button", "Heart", 44f, R.drawable.sticker_heart_btn),
+    STAR_BTN("Mint Star Button", "Mint", 44f, R.drawable.sticker_star_btn),
+    CLOUD_BTN("Cloud Button", "Cloud", 46f, R.drawable.sticker_cloud_btn),
+    FOIL_HEART("1999 Foil Heart", "Foil", 44f, R.drawable.sticker_foil_heart),
+    SATURN("Scanned Saturn", "Saturn", 54f, R.drawable.sticker_saturn),
 }
 
 enum class StickerPreset(val label: String) {
     NONE("None (Clean)"),
-    Y2K_KAWAII("Y2K Kawaii Pack"),
-    MUSIC_VIBES("Music & Chrome"),
-    SWEET_COZY("Sweet & Cozy"),
+    Y2K_RAW("Y2K Raw Pack"),
+    MIXTAPE_CHROME("Mixtape & Chrome"),
+    COQUETTE_CUTE("Ribbons & Buttons"),
 }
 
 data class PlacedSticker(
@@ -371,35 +380,35 @@ class SystemController(private val context: Context) {
     fun applyStickerPreset(preset: StickerPreset) {
         val list = when (preset) {
             StickerPreset.NONE -> emptyList()
-            StickerPreset.Y2K_KAWAII -> listOf(
-                PlacedSticker("p1", StickerKind.KITTY_BOW, 0.14f, 0.56f, -12f, 1.0f),
-                PlacedSticker("p2", StickerKind.SUGOI_STAR, 0.86f, 0.56f, 10f, 0.96f),
-                PlacedSticker("p3", StickerKind.CHROME_HEART, 0.28f, 0.53f, -14f, 0.82f),
-                PlacedSticker("p4", StickerKind.SPARKLES, 0.72f, 0.53f, 8f, 0.85f),
-                PlacedSticker("p5", StickerKind.BUNNY_SHADES, 0.13f, 0.90f, -8f, 1.0f),
-                PlacedSticker("p6", StickerKind.KAOMOJI_PILL, 0.42f, 0.92f, -3f, 0.92f),
-                PlacedSticker("p7", StickerKind.BLACK_CAT, 0.67f, 0.91f, 6f, 0.92f),
-                PlacedSticker("p8", StickerKind.PINK_FLOWER, 0.88f, 0.88f, 14f, 0.95f),
-                PlacedSticker("p9", StickerKind.RIBBON_BOW, 0.11f, 0.62f, -18f, 0.78f),
-                PlacedSticker("p10", StickerKind.MUSIC_NOTE, 0.89f, 0.63f, 14f, 0.82f),
+            StickerPreset.Y2K_RAW -> listOf(
+                PlacedSticker("y1", StickerKind.CD_R, 0.14f, 0.56f, -14f, 1.05f),
+                PlacedSticker("y2", StickerKind.GLITTER_STARS, 0.86f, 0.56f, 10f, 1.05f),
+                PlacedSticker("y3", StickerKind.FOIL_HEART, 0.30f, 0.53f, -10f, 0.85f),
+                PlacedSticker("y4", StickerKind.STAR_CHARM, 0.72f, 0.53f, 12f, 0.86f),
+                PlacedSticker("y5", StickerKind.FLIP_PHONE, 0.12f, 0.89f, -12f, 1.05f),
+                PlacedSticker("y6", StickerKind.KAOMOJI, 0.44f, 0.92f, -4f, 1.05f),
+                PlacedSticker("y7", StickerKind.CHERRY_CHARM, 0.87f, 0.88f, 12f, 1.05f),
+                PlacedSticker("y8", StickerKind.PINK_BOW, 0.11f, 0.65f, -20f, 0.82f),
+                PlacedSticker("y9", StickerKind.POP_BUBBLES, 0.89f, 0.64f, 12f, 0.85f),
+                PlacedSticker("y10", StickerKind.STAR_BTN, 0.68f, 0.92f, 8f, 0.82f),
             )
-            StickerPreset.MUSIC_VIBES -> listOf(
-                PlacedSticker("m1", StickerKind.CASSETTE, 0.18f, 0.55f, -10f, 1.0f),
-                PlacedSticker("m2", StickerKind.SPARKLES, 0.84f, 0.55f, 12f, 0.95f),
-                PlacedSticker("m3", StickerKind.CHROME_HEART, 0.11f, 0.63f, -15f, 0.82f),
-                PlacedSticker("m4", StickerKind.MUSIC_NOTE, 0.89f, 0.63f, 12f, 0.86f),
-                PlacedSticker("m5", StickerKind.HAPPY_STAR, 0.16f, 0.90f, -12f, 0.95f),
-                PlacedSticker("m6", StickerKind.KAOMOJI_PILL, 0.50f, 0.93f, 0f, 0.98f),
-                PlacedSticker("m7", StickerKind.BLACK_CAT, 0.84f, 0.90f, 8f, 0.95f),
+            StickerPreset.MIXTAPE_CHROME -> listOf(
+                PlacedSticker("m1", StickerKind.MIX_TAPE, 0.17f, 0.55f, -10f, 1.05f),
+                PlacedSticker("m2", StickerKind.RETRO_CAMERA, 0.84f, 0.55f, 9f, 1.02f),
+                PlacedSticker("m3", StickerKind.ANGEL_PIN, 0.16f, 0.90f, -14f, 1.08f),
+                PlacedSticker("m4", StickerKind.CD_R, 0.85f, 0.89f, 12f, 1.05f),
+                PlacedSticker("m5", StickerKind.SATURN, 0.50f, 0.93f, -6f, 0.98f),
+                PlacedSticker("m6", StickerKind.STAR_CHARM, 0.10f, 0.64f, -16f, 0.82f),
+                PlacedSticker("m7", StickerKind.CHERRY_CHARM, 0.89f, 0.65f, 14f, 0.90f),
             )
-            StickerPreset.SWEET_COZY -> listOf(
-                PlacedSticker("s1", StickerKind.DONUT, 0.15f, 0.55f, -14f, 0.96f),
-                PlacedSticker("s2", StickerKind.BUMBLEBEE, 0.36f, 0.53f, -6f, 0.85f),
-                PlacedSticker("s3", StickerKind.STRAWBERRY_BEAR, 0.85f, 0.56f, 10f, 1.0f),
-                PlacedSticker("s4", StickerKind.CANDY, 0.14f, 0.89f, -10f, 0.96f),
-                PlacedSticker("s5", StickerKind.PINK_FLOWER, 0.46f, 0.92f, 5f, 0.92f),
-                PlacedSticker("s6", StickerKind.KITTY_BOW, 0.84f, 0.89f, 9f, 1.0f),
-                PlacedSticker("s7", StickerKind.RIBBON_BOW, 0.89f, 0.63f, 16f, 0.80f),
+            StickerPreset.COQUETTE_CUTE -> listOf(
+                PlacedSticker("c1", StickerKind.PINK_BOW, 0.15f, 0.55f, -14f, 1.02f),
+                PlacedSticker("c2", StickerKind.STAR_NOTE, 0.85f, 0.56f, 10f, 1.0f),
+                PlacedSticker("c3", StickerKind.CLOUD_BTN, 0.31f, 0.53f, -8f, 0.82f),
+                PlacedSticker("c4", StickerKind.HEART_BTN, 0.14f, 0.89f, -12f, 0.95f),
+                PlacedSticker("c5", StickerKind.BLUE_BOW, 0.46f, 0.92f, 4f, 0.95f),
+                PlacedSticker("c6", StickerKind.GLITTER_STARS, 0.85f, 0.89f, 12f, 1.02f),
+                PlacedSticker("c7", StickerKind.FOIL_HEART, 0.89f, 0.64f, 14f, 0.85f),
             )
         }
         saveStickers(list)

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +57,9 @@ enum class IpodRoute {
     BLUETOOTH,
     WIFI,
     SETTINGS,
+    CHASSIS_COLORS,
+    STICKERS,
+    STICKER_EDITOR,
     BRIGHTNESS,
     ABOUT,
 }
@@ -65,6 +69,7 @@ data class MenuRowItem(
     val title: String,
     val value: String? = null,
     val hasChevron: Boolean = true,
+    val swatchColor: Color? = null,
 )
 
 enum class NowPlayingOverlayMode {
@@ -329,6 +334,20 @@ fun MenuListPane(
                     .clickable { onItemTap(index) }
                     .padding(horizontal = if (compact) 8.dp else 10.dp),
             ) {
+                if (item.swatchColor != null) {
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(item.swatchColor)
+                            .border(
+                                1.dp,
+                                if (selected) Color.White else Color.Black.copy(alpha = 0.25f),
+                                CircleShape,
+                            )
+                    )
+                }
                 Text(
                     text = item.title,
                     color = if (selected) Color.White else IpodColors.PrimaryText,

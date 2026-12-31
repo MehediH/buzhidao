@@ -38,7 +38,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import dev.mehedi.buzhidao.media.NowPlayingState
 import dev.mehedi.buzhidao.media.SpotifyMediaBridge
 import dev.mehedi.buzhidao.system.BuzhidaoDeviceAdminReceiver
+import dev.mehedi.buzhidao.system.ChassisFinish
 import dev.mehedi.buzhidao.system.ClickFeedback
+import dev.mehedi.buzhidao.system.StickerPreset
 import dev.mehedi.buzhidao.system.SystemController
 import dev.mehedi.buzhidao.ui.AboutScreen
 import dev.mehedi.buzhidao.ui.BrightnessScreen
@@ -51,6 +53,8 @@ import dev.mehedi.buzhidao.ui.MenuRowItem
 import dev.mehedi.buzhidao.ui.NowPlayingOverlayMode
 import dev.mehedi.buzhidao.ui.NowPlayingScreen
 import dev.mehedi.buzhidao.ui.SplitHomeMenuScreen
+import dev.mehedi.buzhidao.ui.StickerEditorLcdScreen
+import dev.mehedi.buzhidao.ui.StickerOverlayLayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 
@@ -205,6 +209,7 @@ private fun BuzhidaoApp(
 
     var overlayMode by remember { mutableStateOf(NowPlayingOverlayMode.TIMELINE) }
     var volumeOverlayNonce by remember { mutableIntStateOf(0) }
+    var selectedStickerId by remember { mutableStateOf<String?>(null) }
 
     // Auto-dismiss volume overlay back to timeline after 2.2s
     LaunchedEffect(volumeOverlayNonce) {
@@ -226,20 +231,23 @@ private fun BuzhidaoApp(
         }
     }
 
-    fun pushRoute(route: IpodRoute) {
+    fun pushRoute(route: IpodRoute, initialIndex: Int = 0) {
         overlayMode = NowPlayingOverlayMode.TIMELINE
-        navStack.add(NavEntry(route, 0))
+        if (route != IpodRoute.STICKER_EDITOR) selectedStickerId = null
+        navStack.add(NavEntry(route, initialIndex))
     }
 
     fun popRoute() {
         if (navStack.size > 1) {
             overlayMode = NowPlayingOverlayMode.TIMELINE
+            selectedStickerId = null
             navStack.removeAt(navStack.lastIndex)
         }
     }
 
     fun popToHome() {
         overlayMode = NowPlayingOverlayMode.TIMELINE
+        selectedStickerId = null
         while (navStack.size > 1) {
             navStack.removeAt(navStack.lastIndex)
         }
@@ -316,8 +324,18 @@ private fun BuzhidaoApp(
 
     val settingsItems = remember(settings, nowPlaying.listenerPermissionGranted) {
         listOf(
+            MenuRowItem(
+                "chassis_colors",
+                "Chassis Color",
+                value = settings.chassisFinish.label,
+                swatchColor = IpodColors.paletteFor(settings.chassisFinish).bodyMid,
+            ),
+            MenuRowItem(
+                "stickers_menu",
+                "Stickers",
+                value = if (settings.stickers.isEmpty()) "None" else "${settings.stickers.size} placed",
+            ),
             MenuRowItem("brightness", "Brightness", value = "${settings.brightnessPercent}%"),
-            MenuRowItem("chassis", "Chassis", value = settings.chassisFinish.label, hasChevron = false),
             MenuRowItem("notch_mask", "Notch Mask", value = if (settings.notchBlackMask) "Black" else "Chassis", hasChevron = false),
             MenuRowItem("kiosk_lock", "Hide Android UI", value = if (settings.kioskLockEnabled) "Locked" else "Off", hasChevron = false),
             MenuRowItem("haptics", "Wheel Haptics", value = if (settings.hapticsEnabled) "On" else "Off", hasChevron = false),
@@ -334,12 +352,35 @@ private fun BuzhidaoApp(
         )
     }
 
+    val chassisColorItems = remember(settings.chassisFinish) {
+        ChassisFinish.entries.map { finish ->
+            MenuRowItem(
+                id = "finish:${finish.name}",
+                title = finish.label,
+                value = if (finish == settings.chassisFinish) "✓" else null,
+                hasChevron = false,
+                swatchColor = IpodColors.paletteFor(finish).bodyMid,
+            )
+        }
+    }
+
+    val stickerMenuItems = remember(settings.stickers.size) {
+        buildList {
+            add(MenuRowItem("sticker_edit", "Edit / Add Stickers", value = "${settings.stickers.size}", hasChevron = true))
+            StickerPreset.entries.forEach { preset ->
+                add(MenuRowItem("preset:${preset.name}", preset.label, hasChevron = false))
+            }
+        }
+    }
+
     val activeList: List<MenuRowItem> = when (currentRoute) {
         IpodRoute.HOME -> homeItems
         IpodRoute.PLAYBACK -> playbackItems
         IpodRoute.BLUETOOTH -> bluetoothItems
         IpodRoute.WIFI -> wifiItems
         IpodRoute.SETTINGS -> settingsItems
+        IpodRoute.CHASSIS_COLORS -> chassisColorItems
+        IpodRoute.STICKERS -> stickerMenuItems
         else -> emptyList()
     }
 
@@ -372,8 +413,16 @@ private fun BuzhidaoApp(
             "wifi_toggle" -> systemController.toggleWifi()
             "wifi_pick" -> onLaunchExternalApp { systemController.openWifiSettings() }
 
+            "chassis_colors" -> {
+                val curIdx = ChassisFinish.entries.indexOf(settings.chassisFinish).coerceAtLeast(0)
+                pushRoute(IpodRoute.CHASSIS_COLORS, curIdx)
+            }
+            "stickers_menu" -> pushRoute(IpodRoute.STICKERS)
+            "sticker_edit" -> {
+                selectedStickerId = settings.stickers.lastOrNull()?.id
+                pushRoute(IpodRoute.STICKER_EDITOR)
+            }
             "brightness" -> pushRoute(IpodRoute.BRIGHTNESS)
-            "chassis" -> systemController.cycleChassisFinish()
             "notch_mask" -> systemController.toggleNotchBlackMask()
             "kiosk_lock" -> {
                 systemController.toggleKioskLock()
@@ -393,10 +442,30 @@ private fun BuzhidaoApp(
             "android_settings" -> onLaunchExternalApp { systemController.openAndroidSettings() }
 
             else -> {
-                if (item.id.startsWith("custom:")) {
-                    mediaBridge.triggerCustomAction(item.id.removePrefix("custom:"))
-                } else if (item.id.startsWith("bt_dev:")) {
-                    onLaunchExternalApp { systemController.openBluetoothSettings() }
+                when {
+                    item.id.startsWith("finish:") -> {
+                        val finish = ChassisFinish.entries.firstOrNull {
+                            it.name == item.id.removePrefix("finish:")
+                        }
+                        if (finish != null) {
+                            systemController.setChassisFinish(finish)
+                            popRoute()
+                        }
+                    }
+                    item.id.startsWith("preset:") -> {
+                        val preset = StickerPreset.entries.firstOrNull {
+                            it.name == item.id.removePrefix("preset:")
+                        }
+                        if (preset != null) {
+                            systemController.applyStickerPreset(preset)
+                        }
+                    }
+                    item.id.startsWith("custom:") -> {
+                        mediaBridge.triggerCustomAction(item.id.removePrefix("custom:"))
+                    }
+                    item.id.startsWith("bt_dev:") -> {
+                        onLaunchExternalApp { systemController.openBluetoothSettings() }
+                    }
                 }
             }
         }
@@ -409,6 +478,9 @@ private fun BuzhidaoApp(
         IpodRoute.BLUETOOTH -> "Bluetooth"
         IpodRoute.WIFI -> "Wi-Fi"
         IpodRoute.SETTINGS -> "Settings"
+        IpodRoute.CHASSIS_COLORS -> "Chassis Color"
+        IpodRoute.STICKERS -> "Stickers"
+        IpodRoute.STICKER_EDITOR -> "Edit Stickers"
         IpodRoute.BRIGHTNESS -> "Brightness"
         IpodRoute.ABOUT -> "About"
     }
@@ -416,9 +488,8 @@ private fun BuzhidaoApp(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(listOf(palette.bodyTop, palette.bodyBottom))
-            )
+            .background(palette.bodyHorizontalBrush)
+            .background(palette.bodyVerticalSheenBrush)
     ) {
         // Optional solid black forehead bar to blend the pill camera cutout into the top bezel
         if (settings.notchBlackMask) {
@@ -476,6 +547,43 @@ private fun BuzhidaoApp(
                     bluetooth = bluetooth,
                 )
 
+                IpodRoute.STICKER_EDITOR -> StickerEditorLcdScreen(
+                    stickers = settings.stickers,
+                    selectedStickerId = selectedStickerId,
+                    onAddSticker = { kind ->
+                        clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                        selectedStickerId = systemController.addSticker(kind)
+                    },
+                    onRotateSelected = { delta ->
+                        selectedStickerId?.let { id ->
+                            clickFeedback.wheelTick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                            systemController.rotateSticker(id, delta)
+                        }
+                    },
+                    onScaleSelected = { delta ->
+                        selectedStickerId?.let { id ->
+                            clickFeedback.wheelTick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                            systemController.scaleSticker(id, delta)
+                        }
+                    },
+                    onDeleteSelected = {
+                        selectedStickerId?.let { id ->
+                            clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                            systemController.removeSticker(id)
+                            selectedStickerId = systemController.settings.value.stickers.lastOrNull()?.id
+                        }
+                    },
+                    onClearAll = {
+                        clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                        systemController.clearStickers()
+                        selectedStickerId = null
+                    },
+                    onDone = {
+                        clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                        popRoute()
+                    },
+                )
+
                 IpodRoute.BRIGHTNESS -> BrightnessScreen(
                     brightnessPercent = settings.brightnessPercent,
                 )
@@ -531,11 +639,23 @@ private fun BuzhidaoApp(
                             systemController.stepBrightness(dir * 5)
                         }
 
+                        IpodRoute.STICKER_EDITOR -> {
+                            selectedStickerId?.let { id ->
+                                systemController.rotateSticker(id, dir * 10f)
+                            }
+                        }
+
                         else -> {
                             if (activeList.isNotEmpty()) {
                                 val next = (safeIndex + dir).coerceIn(0, activeList.lastIndex)
                                 if (next != safeIndex) {
                                     setSelected(next)
+                                    // Live-preview anodized chassis colors as you scroll!
+                                    if (currentRoute == IpodRoute.CHASSIS_COLORS) {
+                                        ChassisFinish.entries.getOrNull(next)?.let {
+                                            systemController.setChassisFinish(it)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -569,19 +689,44 @@ private fun BuzhidaoApp(
                 },
                 onNextClick = {
                     clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
-                    mediaBridge.next()
+                    if (currentRoute == IpodRoute.STICKER_EDITOR) {
+                        selectedStickerId?.let { systemController.scaleSticker(it, 0.12f) }
+                    } else {
+                        mediaBridge.next()
+                    }
                 },
                 onPrevClick = {
                     clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
-                    mediaBridge.previous()
+                    if (currentRoute == IpodRoute.STICKER_EDITOR) {
+                        selectedStickerId?.let { systemController.scaleSticker(it, -0.12f) }
+                    } else {
+                        mediaBridge.previous()
+                    }
                 },
                 onPlayPauseClick = {
                     clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
-                    mediaBridge.playPause()
+                    if (currentRoute == IpodRoute.STICKER_EDITOR) {
+                        selectedStickerId?.let { id ->
+                            systemController.removeSticker(id)
+                            selectedStickerId = systemController.settings.value.stickers.lastOrNull()?.id
+                        }
+                    } else {
+                        mediaBridge.playPause()
+                    }
                 },
                 diameter = 248.dp,
             )
         }
         }
+
+        // Cute glossy die-cut stickers overlay on the chassis (draggable in Sticker Editor mode!)
+        StickerOverlayLayer(
+            stickers = settings.stickers,
+            editMode = currentRoute == IpodRoute.STICKER_EDITOR,
+            selectedStickerId = selectedStickerId,
+            onSelectSticker = { id -> selectedStickerId = id },
+            onMoveSticker = { id, x, y -> systemController.moveSticker(id, x, y) },
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }

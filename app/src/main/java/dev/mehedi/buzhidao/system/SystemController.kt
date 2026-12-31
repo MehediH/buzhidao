@@ -18,6 +18,9 @@ import android.provider.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
 import kotlin.math.roundToInt
 
 data class BatteryStatus(
@@ -60,8 +63,50 @@ enum class WheelSensitivity(val label: String, val degreesPerTick: Float) {
 
 enum class ChassisFinish(val label: String) {
     SILVER("Classic Silver"),
+    COSMIC_ORANGE("Cosmic Orange"),
+    HOT_PINK("Hot Pink"),
+    LIME_GREEN("Lime Green"),
+    ELECTRIC_BLUE("Electric Blue"),
+    PRODUCT_RED("Product Red"),
+    LAVENDER("Lavender"),
+    CHAMPAGNE_GOLD("Champagne Gold"),
     BLACK("Space Black"),
 }
+
+enum class StickerKind(val label: String, val shortLabel: String, val defaultSizeDp: Float) {
+    KITTY_BOW("Kitty with Bow", "Kitty", 46f),
+    BUNNY_SHADES("Cool Bunny", "Bunny", 48f),
+    STRAWBERRY_BEAR("Strawberry Bear", "Bear", 44f),
+    BLACK_CAT("Black Kitty", "Cat", 42f),
+    SUGOI_STAR("Star Kitty", "StarCat", 46f),
+    KAOMOJI_PILL(">ᴗ<✧ Badge", ">ᴗ<✧", 42f),
+    CHROME_HEART("Chrome Heart", "Heart", 36f),
+    MUSIC_NOTE("Music Note", "Note", 40f),
+    CASSETTE("Retro Cassette", "Tape", 46f),
+    BUMBLEBEE("Bumblebee", "Bee", 36f),
+    CANDY("Sparkle Candy", "Candy", 42f),
+    DONUT("Strawberry Donut", "Donut", 38f),
+    PINK_FLOWER("Pink Blossom", "Flower", 38f),
+    SPARKLES("Y2K Sparkles", "Sparkle", 34f),
+    RIBBON_BOW("Pink Ribbon", "Bow", 38f),
+    HAPPY_STAR("Happy Star", "Star", 38f),
+}
+
+enum class StickerPreset(val label: String) {
+    NONE("None (Clean)"),
+    Y2K_KAWAII("Y2K Kawaii Pack"),
+    MUSIC_VIBES("Music & Chrome"),
+    SWEET_COZY("Sweet & Cozy"),
+}
+
+data class PlacedSticker(
+    val id: String,
+    val kind: StickerKind,
+    val xFraction: Float,
+    val yFraction: Float,
+    val rotationDeg: Float = 0f,
+    val scale: Float = 1f,
+)
 
 data class UserSettings(
     val hapticsEnabled: Boolean = true,
@@ -70,6 +115,7 @@ data class UserSettings(
     val chassisFinish: ChassisFinish = ChassisFinish.SILVER,
     val notchBlackMask: Boolean = false,
     val kioskLockEnabled: Boolean = true,
+    val stickers: List<PlacedSticker> = emptyList(),
     val brightnessPercent: Int = 55,
 )
 
@@ -314,8 +360,142 @@ class SystemController(private val context: Context) {
     fun cycleChassisFinish() {
         val values = ChassisFinish.entries
         val next = values[(values.indexOf(_settings.value.chassisFinish) + 1) % values.size]
-        prefs.edit().putString("chassis", next.name).apply()
-        _settings.value = _settings.value.copy(chassisFinish = next)
+        setChassisFinish(next)
+    }
+
+    fun setChassisFinish(finish: ChassisFinish) {
+        prefs.edit().putString("chassis", finish.name).apply()
+        _settings.value = _settings.value.copy(chassisFinish = finish)
+    }
+
+    fun applyStickerPreset(preset: StickerPreset) {
+        val list = when (preset) {
+            StickerPreset.NONE -> emptyList()
+            StickerPreset.Y2K_KAWAII -> listOf(
+                PlacedSticker("p1", StickerKind.KITTY_BOW, 0.14f, 0.56f, -12f, 1.0f),
+                PlacedSticker("p2", StickerKind.SUGOI_STAR, 0.86f, 0.56f, 10f, 0.96f),
+                PlacedSticker("p3", StickerKind.CHROME_HEART, 0.28f, 0.53f, -14f, 0.82f),
+                PlacedSticker("p4", StickerKind.SPARKLES, 0.72f, 0.53f, 8f, 0.85f),
+                PlacedSticker("p5", StickerKind.BUNNY_SHADES, 0.13f, 0.90f, -8f, 1.0f),
+                PlacedSticker("p6", StickerKind.KAOMOJI_PILL, 0.42f, 0.92f, -3f, 0.92f),
+                PlacedSticker("p7", StickerKind.BLACK_CAT, 0.67f, 0.91f, 6f, 0.92f),
+                PlacedSticker("p8", StickerKind.PINK_FLOWER, 0.88f, 0.88f, 14f, 0.95f),
+                PlacedSticker("p9", StickerKind.RIBBON_BOW, 0.11f, 0.62f, -18f, 0.78f),
+                PlacedSticker("p10", StickerKind.MUSIC_NOTE, 0.89f, 0.63f, 14f, 0.82f),
+            )
+            StickerPreset.MUSIC_VIBES -> listOf(
+                PlacedSticker("m1", StickerKind.CASSETTE, 0.18f, 0.55f, -10f, 1.0f),
+                PlacedSticker("m2", StickerKind.SPARKLES, 0.84f, 0.55f, 12f, 0.95f),
+                PlacedSticker("m3", StickerKind.CHROME_HEART, 0.11f, 0.63f, -15f, 0.82f),
+                PlacedSticker("m4", StickerKind.MUSIC_NOTE, 0.89f, 0.63f, 12f, 0.86f),
+                PlacedSticker("m5", StickerKind.HAPPY_STAR, 0.16f, 0.90f, -12f, 0.95f),
+                PlacedSticker("m6", StickerKind.KAOMOJI_PILL, 0.50f, 0.93f, 0f, 0.98f),
+                PlacedSticker("m7", StickerKind.BLACK_CAT, 0.84f, 0.90f, 8f, 0.95f),
+            )
+            StickerPreset.SWEET_COZY -> listOf(
+                PlacedSticker("s1", StickerKind.DONUT, 0.15f, 0.55f, -14f, 0.96f),
+                PlacedSticker("s2", StickerKind.BUMBLEBEE, 0.36f, 0.53f, -6f, 0.85f),
+                PlacedSticker("s3", StickerKind.STRAWBERRY_BEAR, 0.85f, 0.56f, 10f, 1.0f),
+                PlacedSticker("s4", StickerKind.CANDY, 0.14f, 0.89f, -10f, 0.96f),
+                PlacedSticker("s5", StickerKind.PINK_FLOWER, 0.46f, 0.92f, 5f, 0.92f),
+                PlacedSticker("s6", StickerKind.KITTY_BOW, 0.84f, 0.89f, 9f, 1.0f),
+                PlacedSticker("s7", StickerKind.RIBBON_BOW, 0.89f, 0.63f, 16f, 0.80f),
+            )
+        }
+        saveStickers(list)
+    }
+
+    fun addSticker(kind: StickerKind): String {
+        val current = _settings.value.stickers
+        // Place new stickers in open spots around the Click Wheel
+        val slots = listOf(
+            0.15f to 0.55f,
+            0.85f to 0.55f,
+            0.15f to 0.90f,
+            0.85f to 0.90f,
+            0.50f to 0.92f,
+            0.12f to 0.72f,
+            0.88f to 0.72f,
+            0.34f to 0.53f,
+            0.66f to 0.53f,
+        )
+        val (x, y) = slots[current.size % slots.size]
+        val rot = listOf(-12f, 10f, -8f, 12f, -5f, 8f)[current.size % 6]
+        val id = UUID.randomUUID().toString().take(8)
+        val updated = current + PlacedSticker(id, kind, x, y, rot, 1f)
+        saveStickers(updated)
+        return id
+    }
+
+    fun moveSticker(id: String, xFraction: Float, yFraction: Float) {
+        val updated = _settings.value.stickers.map {
+            if (it.id == id) it.copy(xFraction = xFraction, yFraction = yFraction) else it
+        }
+        saveStickers(updated)
+    }
+
+    fun rotateSticker(id: String, deltaDeg: Float) {
+        val updated = _settings.value.stickers.map {
+            if (it.id == id) it.copy(rotationDeg = (it.rotationDeg + deltaDeg) % 360f) else it
+        }
+        saveStickers(updated)
+    }
+
+    fun scaleSticker(id: String, delta: Float) {
+        val updated = _settings.value.stickers.map {
+            if (it.id == id) it.copy(scale = (it.scale + delta).coerceIn(0.6f, 1.55f)) else it
+        }
+        saveStickers(updated)
+    }
+
+    fun removeSticker(id: String) {
+        saveStickers(_settings.value.stickers.filterNot { it.id == id })
+    }
+
+    fun clearStickers() {
+        saveStickers(emptyList())
+    }
+
+    private fun saveStickers(stickers: List<PlacedSticker>) {
+        val arr = JSONArray()
+        stickers.forEach { s ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", s.id)
+                    put("kind", s.kind.name)
+                    put("x", s.xFraction.toDouble())
+                    put("y", s.yFraction.toDouble())
+                    put("r", s.rotationDeg.toDouble())
+                    put("s", s.scale.toDouble())
+                }
+            )
+        }
+        prefs.edit().putString("stickers_json", arr.toString()).apply()
+        _settings.value = _settings.value.copy(stickers = stickers)
+    }
+
+    private fun loadStickers(): List<PlacedSticker> {
+        val raw = prefs.getString("stickers_json", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val kind = StickerKind.entries.firstOrNull { it.name == obj.optString("kind") }
+                        ?: continue
+                    add(
+                        PlacedSticker(
+                            id = obj.optString("id", "st$i"),
+                            kind = kind,
+                            xFraction = obj.optDouble("x", 0.15).toFloat(),
+                            yFraction = obj.optDouble("y", 0.55).toFloat(),
+                            rotationDeg = obj.optDouble("r", 0.0).toFloat(),
+                            scale = obj.optDouble("s", 1.0).toFloat(),
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
     }
 
     fun toggleNotchBlackMask() {
@@ -373,6 +553,7 @@ class SystemController(private val context: Context) {
             chassisFinish = fin,
             notchBlackMask = prefs.getBoolean("notch_mask", false),
             kioskLockEnabled = prefs.getBoolean("kiosk_lock", true),
+            stickers = loadStickers(),
             brightnessPercent = readBrightnessPercent(),
         )
     }

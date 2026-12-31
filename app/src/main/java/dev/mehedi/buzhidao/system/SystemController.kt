@@ -81,31 +81,31 @@ enum class StickerKind(
     val defaultSizeDp: Float,
     @DrawableRes val drawableRes: Int,
 ) {
-    CD_R("Burned CD-R", "CD-R", 54f, R.drawable.sticker_cd),
-    MIX_TAPE("Clear Mix Tape", "Tape", 56f, R.drawable.sticker_tape),
-    FLIP_PHONE("Silver Flip Phone", "Flip", 56f, R.drawable.sticker_flip_phone),
-    CHERRY_CHARM("Chrome Cherries", "Cherry", 52f, R.drawable.sticker_cherry_charm),
-    STAR_CHARM("Chrome Star", "Star", 48f, R.drawable.sticker_star_charm),
-    ANGEL_PIN("Y2K Safety Pin", "Pin", 58f, R.drawable.sticker_angel_pin),
-    GLITTER_STARS("Glitter Patches", "Stars", 54f, R.drawable.sticker_glitter_stars),
-    RETRO_CAMERA("Retro Camera", "Cam", 54f, R.drawable.sticker_camera),
-    KAOMOJI("(★´ω｀★)", "Kaomoji", 56f, R.drawable.sticker_kaomoji),
-    POP_BUBBLES("★!! Pop Bubbles", "Pop!!", 48f, R.drawable.sticker_bubbles),
-    STAR_NOTE("You're My Star", "Note", 52f, R.drawable.sticker_star_note),
-    PINK_BOW("Pink Gingham Bow", "PinkBow", 50f, R.drawable.sticker_pink_bow),
-    BLUE_BOW("Blue Ribbon Bow", "BlueBow", 48f, R.drawable.sticker_blue_bow),
-    HEART_BTN("Heart Button", "Heart", 44f, R.drawable.sticker_heart_btn),
-    STAR_BTN("Mint Star Button", "Mint", 44f, R.drawable.sticker_star_btn),
-    CLOUD_BTN("Cloud Button", "Cloud", 46f, R.drawable.sticker_cloud_btn),
-    FOIL_HEART("1999 Foil Heart", "Foil", 44f, R.drawable.sticker_foil_heart),
-    SATURN("Scanned Saturn", "Saturn", 54f, R.drawable.sticker_saturn),
+    TAMA_MIMITCHI("Tamagotchi Mimitchi", "Mimitchi", 50f, R.drawable.sticker_tama_mimitchi),
+    TAMA_MAMETCHI("Tamagotchi Mametchi", "Mametchi", 48f, R.drawable.sticker_tama_mametchi),
+    TAMA_KUCHIPATCHI("Tamagotchi Kuchipatchi", "Kuchi", 48f, R.drawable.sticker_tama_kuchipatchi),
+    TAMA_90S("90's Peel Sticker", "90's", 46f, R.drawable.sticker_tama_90s),
+    TAMA_JP("たまごっち Logo", "たまご", 58f, R.drawable.sticker_tama_jp),
+    TAMA_LOGO("Tamagotchi Logo", "Tama", 62f, R.drawable.sticker_tama_logo),
+    TAMA_SEAL("Mimitchi Red Seal", "Seal", 46f, R.drawable.sticker_tama_seal),
+    TAMA_STAMP("Kuchipatchi Stamp", "Stamp", 48f, R.drawable.sticker_tama_stamp),
+    TAMA_FLOWER("Tamagotchi Flower", "Flower", 46f, R.drawable.sticker_tama_flower),
+    TAMA_UFO("Tamagotchi UFO", "UFO", 58f, R.drawable.sticker_tama_ufo),
+    TAMA_SMILEY("90s Smiley", "Smile", 42f, R.drawable.sticker_tama_smiley),
+    HALLMARK_HEARTBEAR("Hallmark Heart Bear", "Bear♥", 52f, R.drawable.sticker_hallmark_heartbear),
+    HALLMARK_HATBEAR("Hallmark Sunhat Bear", "HatBear", 52f, R.drawable.sticker_hallmark_hatbear),
+    NAMCO_NEKO("Namco Neko Doko?", "Neko", 56f, R.drawable.sticker_namco_neko),
+    NAMCO_SECRET("Namco Secret Color", "Color", 56f, R.drawable.sticker_namco_secret),
+    PLAYASIA_GLITTER("Glitter Gamepad", "Glitter", 50f, R.drawable.sticker_playasia_glitter),
+    YOOBI_DONUT("Sprinkle Donut", "Donut", 48f, R.drawable.sticker_yoobi_donut),
+    FOIL_HEART("1999 Foil Heart", "Heart", 44f, R.drawable.sticker_foil_heart),
 }
 
 enum class StickerPreset(val label: String) {
     NONE("None (Clean)"),
-    Y2K_RAW("Y2K Raw Pack"),
-    MIXTAPE_CHROME("Mixtape & Chrome"),
-    COQUETTE_CUTE("Ribbons & Buttons"),
+    TAMAGOTCHI_90S("90s Tamagotchi Pack"),
+    VINTAGE_MIX("Vintage Arcade & Mix"),
+    COZY_BEARS("90s Bears & Sweets"),
 }
 
 data class PlacedSticker(
@@ -380,35 +380,35 @@ class SystemController(private val context: Context) {
     fun applyStickerPreset(preset: StickerPreset) {
         val list = when (preset) {
             StickerPreset.NONE -> emptyList()
-            StickerPreset.Y2K_RAW -> listOf(
-                PlacedSticker("y1", StickerKind.CD_R, 0.14f, 0.56f, -14f, 1.05f),
-                PlacedSticker("y2", StickerKind.GLITTER_STARS, 0.86f, 0.56f, 10f, 1.05f),
-                PlacedSticker("y3", StickerKind.FOIL_HEART, 0.30f, 0.53f, -10f, 0.85f),
-                PlacedSticker("y4", StickerKind.STAR_CHARM, 0.72f, 0.53f, 12f, 0.86f),
-                PlacedSticker("y5", StickerKind.FLIP_PHONE, 0.12f, 0.89f, -12f, 1.05f),
-                PlacedSticker("y6", StickerKind.KAOMOJI, 0.44f, 0.92f, -4f, 1.05f),
-                PlacedSticker("y7", StickerKind.CHERRY_CHARM, 0.87f, 0.88f, 12f, 1.05f),
-                PlacedSticker("y8", StickerKind.PINK_BOW, 0.11f, 0.65f, -20f, 0.82f),
-                PlacedSticker("y9", StickerKind.POP_BUBBLES, 0.89f, 0.64f, 12f, 0.85f),
-                PlacedSticker("y10", StickerKind.STAR_BTN, 0.68f, 0.92f, 8f, 0.82f),
+            StickerPreset.TAMAGOTCHI_90S -> listOf(
+                PlacedSticker("t1", StickerKind.TAMA_MIMITCHI, 0.14f, 0.56f, -12f, 1.05f),
+                PlacedSticker("t2", StickerKind.TAMA_90S, 0.31f, 0.53f, -8f, 0.88f),
+                PlacedSticker("t3", StickerKind.TAMA_SMILEY, 0.70f, 0.53f, 10f, 0.82f),
+                PlacedSticker("t4", StickerKind.TAMA_KUCHIPATCHI, 0.86f, 0.56f, 12f, 1.02f),
+                PlacedSticker("t5", StickerKind.TAMA_MAMETCHI, 0.14f, 0.89f, -10f, 1.05f),
+                PlacedSticker("t6", StickerKind.TAMA_JP, 0.45f, 0.92f, -4f, 1.08f),
+                PlacedSticker("t7", StickerKind.TAMA_FLOWER, 0.70f, 0.91f, 8f, 0.88f),
+                PlacedSticker("t8", StickerKind.TAMA_SEAL, 0.88f, 0.88f, 14f, 0.96f),
+                PlacedSticker("t9", StickerKind.TAMA_STAMP, 0.11f, 0.65f, -16f, 0.82f),
+                PlacedSticker("t10", StickerKind.TAMA_UFO, 0.88f, 0.65f, 12f, 0.88f),
             )
-            StickerPreset.MIXTAPE_CHROME -> listOf(
-                PlacedSticker("m1", StickerKind.MIX_TAPE, 0.17f, 0.55f, -10f, 1.05f),
-                PlacedSticker("m2", StickerKind.RETRO_CAMERA, 0.84f, 0.55f, 9f, 1.02f),
-                PlacedSticker("m3", StickerKind.ANGEL_PIN, 0.16f, 0.90f, -14f, 1.08f),
-                PlacedSticker("m4", StickerKind.CD_R, 0.85f, 0.89f, 12f, 1.05f),
-                PlacedSticker("m5", StickerKind.SATURN, 0.50f, 0.93f, -6f, 0.98f),
-                PlacedSticker("m6", StickerKind.STAR_CHARM, 0.10f, 0.64f, -16f, 0.82f),
-                PlacedSticker("m7", StickerKind.CHERRY_CHARM, 0.89f, 0.65f, 14f, 0.90f),
+            StickerPreset.VINTAGE_MIX -> listOf(
+                PlacedSticker("v1", StickerKind.NAMCO_NEKO, 0.17f, 0.55f, -10f, 1.05f),
+                PlacedSticker("v2", StickerKind.PLAYASIA_GLITTER, 0.84f, 0.55f, 12f, 1.02f),
+                PlacedSticker("v3", StickerKind.FOIL_HEART, 0.33f, 0.53f, -12f, 0.84f),
+                PlacedSticker("v4", StickerKind.TAMA_90S, 0.12f, 0.89f, -12f, 0.98f),
+                PlacedSticker("v5", StickerKind.NAMCO_SECRET, 0.48f, 0.92f, -3f, 1.06f),
+                PlacedSticker("v6", StickerKind.TAMA_MIMITCHI, 0.86f, 0.89f, 10f, 1.02f),
+                PlacedSticker("v7", StickerKind.YOOBI_DONUT, 0.88f, 0.65f, 14f, 0.86f),
             )
-            StickerPreset.COQUETTE_CUTE -> listOf(
-                PlacedSticker("c1", StickerKind.PINK_BOW, 0.15f, 0.55f, -14f, 1.02f),
-                PlacedSticker("c2", StickerKind.STAR_NOTE, 0.85f, 0.56f, 10f, 1.0f),
-                PlacedSticker("c3", StickerKind.CLOUD_BTN, 0.31f, 0.53f, -8f, 0.82f),
-                PlacedSticker("c4", StickerKind.HEART_BTN, 0.14f, 0.89f, -12f, 0.95f),
-                PlacedSticker("c5", StickerKind.BLUE_BOW, 0.46f, 0.92f, 4f, 0.95f),
-                PlacedSticker("c6", StickerKind.GLITTER_STARS, 0.85f, 0.89f, 12f, 1.02f),
-                PlacedSticker("c7", StickerKind.FOIL_HEART, 0.89f, 0.64f, 14f, 0.85f),
+            StickerPreset.COZY_BEARS -> listOf(
+                PlacedSticker("b1", StickerKind.HALLMARK_HEARTBEAR, 0.14f, 0.56f, -10f, 1.06f),
+                PlacedSticker("b2", StickerKind.FOIL_HEART, 0.30f, 0.53f, -8f, 0.82f),
+                PlacedSticker("b3", StickerKind.YOOBI_DONUT, 0.85f, 0.56f, 12f, 0.98f),
+                PlacedSticker("b4", StickerKind.HALLMARK_HATBEAR, 0.14f, 0.89f, -8f, 1.06f),
+                PlacedSticker("b5", StickerKind.TAMA_LOGO, 0.49f, 0.93f, -3f, 1.05f),
+                PlacedSticker("b6", StickerKind.TAMA_MIMITCHI, 0.85f, 0.89f, 10f, 1.02f),
+                PlacedSticker("b7", StickerKind.TAMA_SMILEY, 0.89f, 0.65f, 14f, 0.84f),
             )
         }
         saveStickers(list)

@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun localProp(key: String, default: String = ""): String =
+    localProps.getProperty(key, default).replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "dev.mehedi.buzhidao"
@@ -12,7 +21,11 @@ android {
         minSdk = 31
         targetSdk = 34
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.2.0"
+
+        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${localProp("spotify.clientId")}\"")
+        buildConfigField("String", "SPOTIFY_CLIENT_SECRET", "\"${localProp("spotify.clientSecret")}\"")
+        buildConfigField("String", "SPOTIFY_REDIRECT_URI", "\"${localProp("spotify.redirectUri", "http://localhost:7768/callback")}\"")
     }
 
     buildTypes {
@@ -32,6 +45,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

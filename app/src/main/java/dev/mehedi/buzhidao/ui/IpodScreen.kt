@@ -52,6 +52,16 @@ import dev.mehedi.buzhidao.system.WifiStatus
 
 enum class IpodRoute {
     HOME,
+    MUSIC,
+    PLAYLISTS,
+    PLAYLIST_TRACKS,
+    LIKED_SONGS,
+    ALBUMS,
+    ALBUM_TRACKS,
+    ARTISTS,
+    ARTIST_TRACKS,
+    RECENTLY_PLAYED,
+    SEARCH,
     NOW_PLAYING,
     PLAYBACK,
     BLUETOOTH,

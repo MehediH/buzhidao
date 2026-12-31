@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -259,6 +261,7 @@ private fun BuzhidaoApp(
         listOf(
             MenuRowItem("brightness", "Brightness", value = "${settings.brightnessPercent}%"),
             MenuRowItem("chassis", "Chassis", value = settings.chassisFinish.label, hasChevron = false),
+            MenuRowItem("notch_mask", "Notch Mask", value = if (settings.notchBlackMask) "Black" else "Chassis", hasChevron = false),
             MenuRowItem("haptics", "Wheel Haptics", value = if (settings.hapticsEnabled) "On" else "Off", hasChevron = false),
             MenuRowItem("clicker", "Clicker Sound", value = if (settings.clickerSoundEnabled) "On" else "Off", hasChevron = false),
             MenuRowItem("sensitivity", "Wheel Speed", value = settings.wheelSensitivity.label, hasChevron = false),
@@ -313,6 +316,7 @@ private fun BuzhidaoApp(
 
             "brightness" -> pushRoute(IpodRoute.BRIGHTNESS)
             "chassis" -> systemController.cycleChassisFinish()
+            "notch_mask" -> systemController.toggleNotchBlackMask()
             "haptics" -> systemController.toggleHaptics()
             "clicker" -> systemController.toggleClickerSound()
             "sensitivity" -> systemController.cycleSensitivity()
@@ -347,28 +351,43 @@ private fun BuzhidaoApp(
         IpodRoute.ABOUT -> "About"
     }
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(listOf(palette.bodyTop, palette.bodyBottom))
             )
-            .padding(horizontal = 14.dp, vertical = 18.dp),
     ) {
-        // Top Half: Recessed iPod Classic Colour LCD
-        IpodLcdFrame(
-            palette = palette,
-            title = screenTitle,
-            isPlaying = nowPlaying.isPlaying,
-            battery = battery,
-            wifi = wifi,
-            bluetooth = bluetooth,
+        // Optional solid black forehead bar to blend the pill camera cutout into the top bezel
+        if (settings.notchBlackMask) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .background(Color.Black)
+                    .align(Alignment.TopCenter)
+            )
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(0.47f),
+                .fillMaxSize()
+                .padding(start = 14.dp, end = 14.dp, top = 62.dp, bottom = 14.dp),
         ) {
+            // Top Half: Recessed iPod Classic Colour LCD (starts cleanly below the pill cutout)
+            IpodLcdFrame(
+                palette = palette,
+                title = screenTitle,
+                isPlaying = nowPlaying.isPlaying,
+                battery = battery,
+                wifi = wifi,
+                bluetooth = bluetooth,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(0.47f),
+            ) {
             when (currentRoute) {
                 IpodRoute.HOME -> SplitHomeMenuScreen(
                     items = homeItems,
@@ -497,8 +516,9 @@ private fun BuzhidaoApp(
                     clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
                     mediaBridge.playPause()
                 },
-                diameter = 258.dp,
+                diameter = 248.dp,
             )
+        }
         }
     }
 }

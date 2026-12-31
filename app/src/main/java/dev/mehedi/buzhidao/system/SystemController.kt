@@ -68,6 +68,7 @@ data class UserSettings(
     val clickerSoundEnabled: Boolean = true,
     val wheelSensitivity: WheelSensitivity = WheelSensitivity.MEDIUM,
     val chassisFinish: ChassisFinish = ChassisFinish.SILVER,
+    val notchBlackMask: Boolean = false,
     val brightnessPercent: Int = 55,
 )
 
@@ -316,6 +317,12 @@ class SystemController(private val context: Context) {
         _settings.value = _settings.value.copy(chassisFinish = next)
     }
 
+    fun toggleNotchBlackMask() {
+        val next = !_settings.value.notchBlackMask
+        prefs.edit().putBoolean("notch_mask", next).apply()
+        _settings.value = _settings.value.copy(notchBlackMask = next)
+    }
+
     fun storageSummary(): String {
         return runCatching {
             val stat = StatFs(Environment.getDataDirectory().path)
@@ -357,6 +364,7 @@ class SystemController(private val context: Context) {
             clickerSoundEnabled = prefs.getBoolean("clicker", true),
             wheelSensitivity = sens,
             chassisFinish = fin,
+            notchBlackMask = prefs.getBoolean("notch_mask", false),
             brightnessPercent = readBrightnessPercent(),
         )
     }

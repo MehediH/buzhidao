@@ -1,0 +1,504 @@
+package dev.mehedi.buzhidao
+
+import android.os.Bundle
+import android.view.KeyEvent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import dev.mehedi.buzhidao.media.NowPlayingState
+import dev.mehedi.buzhidao.media.SpotifyMediaBridge
+import dev.mehedi.buzhidao.system.ClickFeedback
+import dev.mehedi.buzhidao.system.SystemController
+import dev.mehedi.buzhidao.ui.AboutScreen
+import dev.mehedi.buzhidao.ui.BrightnessScreen
+import dev.mehedi.buzhidao.ui.ClickWheel
+import dev.mehedi.buzhidao.ui.IpodColors
+import dev.mehedi.buzhidao.ui.IpodLcdFrame
+import dev.mehedi.buzhidao.ui.IpodRoute
+import dev.mehedi.buzhidao.ui.MenuListPane
+import dev.mehedi.buzhidao.ui.MenuRowItem
+import dev.mehedi.buzhidao.ui.NowPlayingOverlayMode
+import dev.mehedi.buzhidao.ui.NowPlayingScreen
+import dev.mehedi.buzhidao.ui.SplitHomeMenuScreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+
+class MainActivity : ComponentActivity() {
+    private lateinit var mediaBridge: SpotifyMediaBridge
+    private lateinit var systemController: SystemController
+    private lateinit var clickFeedback: ClickFeedback
+
+    private val hardwareVolumeEvents = MutableSharedFlow<Int>(extraBufferCapacity = 16)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableImmersiveFullscreen()
+
+        mediaBridge = SpotifyMediaBridge(this)
+        systemController = SystemController(this)
+        clickFeedback = ClickFeedback(this)
+
+        setContent {
+            BuzhidaoApp(
+                mediaBridge = mediaBridge,
+                systemController = systemController,
+                clickFeedback = clickFeedback,
+                hardwareVolumeEvents = hardwareVolumeEvents,
+            )
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        enableImmersiveFullscreen()
+        mediaBridge.start()
+        systemController.start()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        mediaBridge.stop()
+        systemController.stop()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        clickFeedback.release()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) enableImmersiveFullscreen()
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        return when (keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> {
+                systemController.stepVolume(1)
+                hardwareVolumeEvents.tryEmit(1)
+                true
+            }
+            KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                systemController.stepVolume(-1)
+                hardwareVolumeEvents.tryEmit(-1)
+                true
+            }
+            else -> super.onKeyDown(keyCode, event)
+        }
+    }
+
+    private fun enableImmersiveFullscreen() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
+}
+
+private data class NavEntry(
+    val route: IpodRoute,
+    val selectedIndex: Int = 0,
+)
+
+@Composable
+private fun BuzhidaoApp(
+    mediaBridge: SpotifyMediaBridge,
+    systemController: SystemController,
+    clickFeedback: ClickFeedback,
+    hardwareVolumeEvents: MutableSharedFlow<Int>,
+) {
+    val nowPlaying by mediaBridge.state.collectAsState()
+    val battery by systemController.battery.collectAsState()
+    val wifi by systemController.wifi.collectAsState()
+    val bluetooth by systemController.bluetooth.collectAsState()
+    val volume by systemController.volume.collectAsState()
+    val settings by systemController.settings.collectAsState()
+
+    val palette = IpodColors.paletteFor(settings.chassisFinish)
+
+    val navStack = remember { mutableStateListOf(NavEntry(IpodRoute.HOME, 0)) }
+    val currentEntry = navStack.last()
+    val currentRoute = currentEntry.route
+
+    var overlayMode by remember { mutableStateOf(NowPlayingOverlayMode.TIMELINE) }
+    var volumeOverlayNonce by remember { mutableIntStateOf(0) }
+
+    // Auto-dismiss volume overlay back to timeline after 2.2s
+    LaunchedEffect(volumeOverlayNonce) {
+        if (volumeOverlayNonce > 0 && overlayMode == NowPlayingOverlayMode.VOLUME) {
+            delay(2200L)
+            if (overlayMode == NowPlayingOverlayMode.VOLUME) {
+                overlayMode = NowPlayingOverlayMode.TIMELINE
+            }
+        }
+    }
+
+    // Reflect physical volume buttons in Now Playing overlay
+    LaunchedEffect(Unit) {
+        hardwareVolumeEvents.collect {
+            if (currentRoute == IpodRoute.NOW_PLAYING) {
+                overlayMode = NowPlayingOverlayMode.VOLUME
+                volumeOverlayNonce++
+            }
+        }
+    }
+
+    fun pushRoute(route: IpodRoute) {
+        overlayMode = NowPlayingOverlayMode.TIMELINE
+        navStack.add(NavEntry(route, 0))
+    }
+
+    fun popRoute() {
+        if (navStack.size > 1) {
+            overlayMode = NowPlayingOverlayMode.TIMELINE
+            navStack.removeAt(navStack.lastIndex)
+        }
+    }
+
+    fun popToHome() {
+        overlayMode = NowPlayingOverlayMode.TIMELINE
+        while (navStack.size > 1) {
+            navStack.removeAt(navStack.lastIndex)
+        }
+    }
+
+    fun setSelected(index: Int) {
+        navStack[navStack.lastIndex] = currentEntry.copy(selectedIndex = index)
+    }
+
+    BackHandler(enabled = navStack.size > 1) {
+        popRoute()
+    }
+
+    val homeItems = remember(nowPlaying.hasSession, nowPlaying.isPlaying, bluetooth.enabled, wifi.connected) {
+        listOf(
+            MenuRowItem("now_playing", "Now Playing"),
+            MenuRowItem("spotify", "Spotify"),
+            MenuRowItem("playback", "Playback"),
+            MenuRowItem("bluetooth", "Bluetooth"),
+            MenuRowItem("wifi", "Wi-Fi"),
+            MenuRowItem("settings", "Settings"),
+        )
+    }
+
+    val playbackItems = remember(nowPlaying) {
+        buildList {
+            add(MenuRowItem("play_pause", if (nowPlaying.isPlaying) "Pause" else "Play", hasChevron = false))
+            add(MenuRowItem("next_track", "Next Track", hasChevron = false))
+            add(MenuRowItem("prev_track", "Previous Track", hasChevron = false))
+            nowPlaying.customActions.forEach { act ->
+                add(MenuRowItem("custom:${act.action}", act.name, hasChevron = false))
+            }
+            add(MenuRowItem("open_spotify", "Open Spotify App", hasChevron = true))
+        }
+    }
+
+    val bluetoothItems = remember(bluetooth) {
+        buildList {
+            add(
+                MenuRowItem(
+                    id = "bt_toggle",
+                    title = "Bluetooth",
+                    value = if (bluetooth.enabled) "On" else "Off",
+                    hasChevron = false,
+                )
+            )
+            add(MenuRowItem("bt_pair", "Pair / Manage Devices", hasChevron = true))
+            bluetooth.pairedDevices.forEach { dev ->
+                add(
+                    MenuRowItem(
+                        id = "bt_dev:${dev.address}",
+                        title = dev.name,
+                        value = if (dev.isConnected) "Connected" else "Paired",
+                        hasChevron = false,
+                    )
+                )
+            }
+        }
+    }
+
+    val wifiItems = remember(wifi) {
+        listOf(
+            MenuRowItem("wifi_toggle", "Wi-Fi", value = if (wifi.enabled) "On" else "Off", hasChevron = false),
+            MenuRowItem("wifi_net", "Network", value = wifi.ssid, hasChevron = false),
+            MenuRowItem(
+                "wifi_speed",
+                "Link Speed",
+                value = if (wifi.connected) "${wifi.linkSpeedMbps} Mbps" else "—",
+                hasChevron = false,
+            ),
+            MenuRowItem("wifi_pick", "Choose Wi-Fi Network", hasChevron = true),
+        )
+    }
+
+    val settingsItems = remember(settings, nowPlaying.listenerPermissionGranted) {
+        listOf(
+            MenuRowItem("brightness", "Brightness", value = "${settings.brightnessPercent}%"),
+            MenuRowItem("chassis", "Chassis", value = settings.chassisFinish.label, hasChevron = false),
+            MenuRowItem("haptics", "Wheel Haptics", value = if (settings.hapticsEnabled) "On" else "Off", hasChevron = false),
+            MenuRowItem("clicker", "Clicker Sound", value = if (settings.clickerSoundEnabled) "On" else "Off", hasChevron = false),
+            MenuRowItem("sensitivity", "Wheel Speed", value = settings.wheelSensitivity.label, hasChevron = false),
+            MenuRowItem(
+                "media_bridge",
+                "Spotify Bridge",
+                value = if (nowPlaying.listenerPermissionGranted) "Active" else "Enable",
+                hasChevron = !nowPlaying.listenerPermissionGranted,
+            ),
+            MenuRowItem("about", "About iPod"),
+            MenuRowItem("android_settings", "Android Settings"),
+        )
+    }
+
+    val activeList: List<MenuRowItem> = when (currentRoute) {
+        IpodRoute.HOME -> homeItems
+        IpodRoute.PLAYBACK -> playbackItems
+        IpodRoute.BLUETOOTH -> bluetoothItems
+        IpodRoute.WIFI -> wifiItems
+        IpodRoute.SETTINGS -> settingsItems
+        else -> emptyList()
+    }
+
+    val safeIndex = if (activeList.isNotEmpty()) {
+        currentEntry.selectedIndex.coerceIn(0, activeList.lastIndex)
+    } else 0
+
+    fun executeItem(item: MenuRowItem) {
+        when (item.id) {
+            "now_playing" -> pushRoute(IpodRoute.NOW_PLAYING)
+            "spotify", "open_spotify" -> mediaBridge.openSpotify()
+            "playback" -> pushRoute(IpodRoute.PLAYBACK)
+            "bluetooth" -> {
+                systemController.refreshBluetooth()
+                pushRoute(IpodRoute.BLUETOOTH)
+            }
+            "wifi" -> {
+                systemController.refreshWifi()
+                pushRoute(IpodRoute.WIFI)
+            }
+            "settings" -> pushRoute(IpodRoute.SETTINGS)
+
+            "play_pause" -> mediaBridge.playPause()
+            "next_track" -> mediaBridge.next()
+            "prev_track" -> mediaBridge.previous()
+
+            "bt_toggle" -> systemController.toggleBluetooth()
+            "bt_pair" -> systemController.openBluetoothSettings()
+
+            "wifi_toggle" -> systemController.toggleWifi()
+            "wifi_pick" -> systemController.openWifiSettings()
+
+            "brightness" -> pushRoute(IpodRoute.BRIGHTNESS)
+            "chassis" -> systemController.cycleChassisFinish()
+            "haptics" -> systemController.toggleHaptics()
+            "clicker" -> systemController.toggleClickerSound()
+            "sensitivity" -> systemController.cycleSensitivity()
+            "media_bridge" -> {
+                if (!nowPlaying.listenerPermissionGranted) {
+                    systemController.openNotificationListenerSettings()
+                } else {
+                    mediaBridge.refreshSessions()
+                }
+            }
+            "about" -> pushRoute(IpodRoute.ABOUT)
+            "android_settings" -> systemController.openAndroidSettings()
+
+            else -> {
+                if (item.id.startsWith("custom:")) {
+                    mediaBridge.triggerCustomAction(item.id.removePrefix("custom:"))
+                } else if (item.id.startsWith("bt_dev:")) {
+                    systemController.openBluetoothSettings()
+                }
+            }
+        }
+    }
+
+    val screenTitle = when (currentRoute) {
+        IpodRoute.HOME -> "iPod"
+        IpodRoute.NOW_PLAYING -> "Now Playing"
+        IpodRoute.PLAYBACK -> "Playback"
+        IpodRoute.BLUETOOTH -> "Bluetooth"
+        IpodRoute.WIFI -> "Wi-Fi"
+        IpodRoute.SETTINGS -> "Settings"
+        IpodRoute.BRIGHTNESS -> "Brightness"
+        IpodRoute.ABOUT -> "About"
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(listOf(palette.bodyTop, palette.bodyBottom))
+            )
+            .padding(horizontal = 14.dp, vertical = 18.dp),
+    ) {
+        // Top Half: Recessed iPod Classic Colour LCD
+        IpodLcdFrame(
+            palette = palette,
+            title = screenTitle,
+            isPlaying = nowPlaying.isPlaying,
+            battery = battery,
+            wifi = wifi,
+            bluetooth = bluetooth,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(0.47f),
+        ) {
+            when (currentRoute) {
+                IpodRoute.HOME -> SplitHomeMenuScreen(
+                    items = homeItems,
+                    selectedIndex = safeIndex,
+                    nowPlaying = nowPlaying,
+                    wifi = wifi,
+                    bluetooth = bluetooth,
+                    battery = battery,
+                    settings = settings,
+                    onItemTap = { idx ->
+                        clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                        if (idx == safeIndex) {
+                            executeItem(homeItems[idx])
+                        } else {
+                            setSelected(idx)
+                        }
+                    },
+                )
+
+                IpodRoute.NOW_PLAYING -> NowPlayingScreen(
+                    nowPlaying = nowPlaying,
+                    volume = volume,
+                    overlayMode = overlayMode,
+                    bluetooth = bluetooth,
+                )
+
+                IpodRoute.BRIGHTNESS -> BrightnessScreen(
+                    brightnessPercent = settings.brightnessPercent,
+                )
+
+                IpodRoute.ABOUT -> AboutScreen(
+                    storageSummary = systemController.storageSummary(),
+                    battery = battery,
+                    wifi = wifi,
+                    bluetooth = bluetooth,
+                )
+
+                else -> MenuListPane(
+                    items = activeList,
+                    selectedIndex = safeIndex,
+                    onItemTap = { idx ->
+                        clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                        if (idx == safeIndex) {
+                            executeItem(activeList[idx])
+                        } else {
+                            setSelected(idx)
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        // Bottom Half: Brushed Aluminum Chassis + Circular Click Wheel
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(0.53f),
+        ) {
+            ClickWheel(
+                palette = palette,
+                degreesPerTick = settings.wheelSensitivity.degreesPerTick,
+                onScrollStep = { dir ->
+                    clickFeedback.wheelTick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                    when (currentRoute) {
+                        IpodRoute.NOW_PLAYING -> {
+                            if (overlayMode == NowPlayingOverlayMode.SCRUB) {
+                                mediaBridge.seekBy(dir * 5000L)
+                            } else {
+                                systemController.stepVolume(dir)
+                                overlayMode = NowPlayingOverlayMode.VOLUME
+                                volumeOverlayNonce++
+                            }
+                        }
+
+                        IpodRoute.BRIGHTNESS -> {
+                            systemController.stepBrightness(dir * 5)
+                        }
+
+                        else -> {
+                            if (activeList.isNotEmpty()) {
+                                val next = (safeIndex + dir).coerceIn(0, activeList.lastIndex)
+                                if (next != safeIndex) {
+                                    setSelected(next)
+                                }
+                            }
+                        }
+                    }
+                },
+                onCenterClick = {
+                    clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                    when (currentRoute) {
+                        IpodRoute.NOW_PLAYING -> {
+                            overlayMode = if (overlayMode == NowPlayingOverlayMode.SCRUB) {
+                                NowPlayingOverlayMode.TIMELINE
+                            } else {
+                                NowPlayingOverlayMode.SCRUB
+                            }
+                        }
+
+                        IpodRoute.BRIGHTNESS, IpodRoute.ABOUT -> popRoute()
+
+                        else -> {
+                            activeList.getOrNull(safeIndex)?.let { executeItem(it) }
+                        }
+                    }
+                },
+                onMenuClick = {
+                    clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                    popRoute()
+                },
+                onMenuLongPress = {
+                    clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                    popToHome()
+                },
+                onNextClick = {
+                    clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                    mediaBridge.next()
+                },
+                onPrevClick = {
+                    clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                    mediaBridge.previous()
+                },
+                onPlayPauseClick = {
+                    clickFeedback.buttonClick(settings.hapticsEnabled, settings.clickerSoundEnabled)
+                    mediaBridge.playPause()
+                },
+                diameter = 258.dp,
+            )
+        }
+    }
+}
